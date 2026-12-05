@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210">
+  <rect width="297" height="210" fill="#fff"/>
+  <path d="M0,150 H50 C100,150 100,105 150,105 C200,105 200,60 240,60 H255"
+        fill="none" stroke="#000" stroke-width="35" stroke-linecap="butt" stroke-linejoin="round"/>
+  <text x="8" y="203" font-family="sans-serif" font-size="4" fill="#000">Pista A4 paisagem - fita preta de 35 mm - imprimir a 100% (sem ajustar a pagina). Fim da fita: robo ve branco/branco e para.</text>
+</svg>

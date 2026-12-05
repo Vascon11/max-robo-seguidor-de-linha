@@ -1,0 +1,309 @@
+<title>Robô A3 em 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#eef1ec; --panel:#fbfcfa; --panel2:#f3f6f1; --ink:#18221c; --ink2:#4d5a52; --muted:#76837b;
+  --line:#d3dbd4; --accent:#b8611c; --accent-ink:#fff; --accent-soft:#f6e3d2; --sky1:#dfe7e6; --sky2:#c9d4d2;
+  --ui:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101512; --panel:#171e1a; --panel2:#1d2621; --ink:#e3eae5; --ink2:#b3c0b7; --muted:#8a988f;
+    --line:#2c3831; --accent:#e08a43; --accent-ink:#1a1008; --accent-soft:#3a2716; --sky1:#1b2420; --sky2:#0d1211;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101512; --panel:#171e1a; --panel2:#1d2621; --ink:#e3eae5; --ink2:#b3c0b7; --muted:#8a988f;
+  --line:#2c3831; --accent:#e08a43; --accent-ink:#1a1008; --accent-soft:#3a2716; --sky1:#1b2420; --sky2:#0d1211;
+}
+*{box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--ink)}
+body{font-family:var(--ui);font-size:15px;line-height:1.4;padding-inline:16px;padding-block:14px 24px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:26px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
+.wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px;max-width:1300px;width:100%;margin-inline:auto}
+.stage{position:relative;background:linear-gradient(180deg,var(--sky1),var(--sky2));border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:420px}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--ink2);background:color-mix(in srgb, var(--panel) 80%, transparent);padding:4px 8px;border-radius:6px}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px;font-weight:600}
+.legend{display:flex;flex-direction:column;gap:2px}
+.item{display:flex;gap:8px;align-items:center;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:5px 6px;border-radius:7px;cursor:pointer;width:100%}
+.item:hover{background:var(--panel2)}
+.item[aria-pressed="false"]{opacity:.42}
+.dot{width:12px;height:12px;border-radius:3px;flex:0 0 auto;border:1px solid rgba(0,0,0,.25)}
+.item small{color:var(--muted);font-size:12px}
+label.slider{display:block;font-size:13px;color:var(--ink2)}
+input[type=range]{width:100%;accent-color:var(--accent);margin-top:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:5px 10px;cursor:pointer;font:inherit}
+.btn:hover{border-color:var(--muted)}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.specs{font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.specs b{font-family:var(--mono);font-size:12px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .stage{min-height:340px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header>
+  <h1>Robô A3 em 3D</h1>
+  <div class="sub">chassi 2WD · 4 placas · 2 andares de 36×36 e o cérebro com olhos no topo</div>
+</header>
+<div class="wrap">
+  <div class="stage"><canvas id="c"></canvas><div class="hint">arraste para girar · role para aproximar</div></div>
+  <aside>
+    <div class="card">
+      <h2>Vista</h2>
+      <label class="slider" for="exp">Separar as camadas
+        <input type="range" id="exp" min="0" max="100" value="0"></label>
+      <div class="row">
+        <button class="btn" id="spin" aria-pressed="true">Girando</button>
+        <button class="btn" id="reset">Enquadrar</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Peças</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card">
+      <h2>Medidas</h2>
+      <div class="specs">
+        <div><b>chassi</b> 100 × 200 mm</div>
+        <div><b>placas 4×6</b> 40 × 60 mm</div>
+        <div><b>placas 36×36</b> 92 × 92 mm</div>
+        <div><b>rodas</b> 65 mm de diâmetro</div>
+        <div><b>altura total</b> ≈ 105 mm</div>
+        <div><b>cabo de força</b> AWG 22</div>
+        <div><b>cabo de sinal</b> AWG 26</div>
+      </div>
+    </div>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+"use strict";
+const aviso = msg => { const d = document.createElement("div"); d.className = "hint"; d.style.cssText = "top:12px;left:12px;bottom:auto;max-width:90%;color:#c0392b"; d.textContent = msg; document.querySelector(".stage").appendChild(d); };
+const T = window.THREE;
+if (!T) { aviso("A biblioteca 3D não carregou. Recarregue a página."); return; }
+try {
+const cv = document.getElementById("c");
+const renderer = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new T.Scene();
+const cam = new T.PerspectiveCamera(38, 1, 1, 3000);
+
+scene.add(new T.HemisphereLight(0xffffff, 0x5a6a60, 0.85));
+const key = new T.DirectionalLight(0xffffff, 0.75); key.position.set(180, 320, 220); scene.add(key);
+const fill = new T.DirectionalLight(0xffffff, 0.3); fill.position.set(-220, 120, -160); scene.add(fill);
+
+const mat = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({color:c, roughness:.62, metalness:.08}, o));
+const MDF = mat(0xd8b27a, {roughness:.85}), VERDE = mat(0x2f6b4c), COBRE = mat(0xc8ccc3, {metalness:.5, roughness:.35}),
+      PRETO = mat(0x23262a, {roughness:.7}), BORRACHA = mat(0x1a1c1e, {roughness:.95}), AMARELO = mat(0xe3b019),
+      PRATA = mat(0xb9bec4, {metalness:.6, roughness:.3}), VERMELHO = mat(0xd83a2c, {roughness:.35}),
+      AZUL = mat(0x2d63b8), NYLON = mat(0xdfe3e6, {roughness:.5});
+
+// ---- chassi: contorno parecido com a peça real (topo arredondado, saia na frente) ----
+function chassiShape(){
+  const s = new T.Shape(), L = 100, C = 200;
+  s.moveTo(-L/2, -C/2 + 34);
+  s.lineTo(-L/2, C/2 - 28);
+  s.quadraticCurveTo(-L/2, C/2, -L/2 + 26, C/2);
+  s.lineTo(L/2 - 26, C/2);
+  s.quadraticCurveTo(L/2, C/2, L/2, C/2 - 28);
+  s.lineTo(L/2, -C/2 + 34);
+  s.lineTo(L/2 + 28, -C/2 + 34);            // saia (frente, onde fica a roda guia)
+  s.quadraticCurveTo(L/2 + 30, -C/2 + 2, 0, -C/2);
+  s.quadraticCurveTo(-L/2 - 30, -C/2 + 2, -L/2 - 28, -C/2 + 34);
+  s.closePath();
+  const furo = (x, y, r) => { const p = new T.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); s.holes.push(p); };
+  const rasgo = (x, y, w, h) => { const p = new T.Path(); p.moveTo(x-w/2, y-h/2); p.lineTo(x+w/2, y-h/2); p.lineTo(x+w/2, y+h/2); p.lineTo(x-w/2, y+h/2); p.closePath(); s.holes.push(p); };
+  furo(0, -C/2 + 40, 16);                                     // furo da roda guia
+  rasgo(-34, 10, 9, 26); rasgo(34, 10, 9, 26);                // fixação dos motores
+  rasgo(0, 34, 18, 26);                                       // passagem de fios
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) rasgo(sx * 40, 56 + i * 11, 16, 5);
+  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) furo(sx * 30, -20 - i * 16, 2.2);
+  for (let i = 0; i < 7; i++) furo(-36 + i * 12, C/2 - 12, 2.4);
+  return s;
+}
+const chassi = new T.Mesh(new T.ExtrudeGeometry(chassiShape(), {depth:3, bevelEnabled:false}), MDF);
+chassi.rotation.x = -Math.PI / 2; chassi.position.y = 0;
+
+// ---- helpers ----
+const cx = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
+const cil = (r, h, m, x, y, z, eixo = "y") => {
+  const o = new T.Mesh(new T.CylinderGeometry(r, r, h, 28), m); o.position.set(x, y, z);
+  if (eixo === "x") o.rotation.z = Math.PI / 2; if (eixo === "z") o.rotation.x = Math.PI / 2;
+  return o;
+};
+function placa(w, d, nome){
+  const g = new T.Group();
+  g.add(cx(w, 1.6, d, VERDE, 0, 0, 0));
+  const nx = Math.floor(w / 2.54), nz = Math.floor(d / 2.54);
+  const pts = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++)
+    pts.push(new T.Vector3(-w/2 + 1.3 + i * 2.54, 0.9, -d/2 + 1.3 + j * 2.54));
+  const pg = new T.BufferGeometry().setFromPoints(pts);
+  g.add(new T.Points(pg, new T.PointsMaterial({color:0xc8ccc3, size:1.3, sizeAttenuation:true})));
+  g.userData.nome = nome;
+  return g;
+}
+const espacador = (x, z, y0, h) => { const g = new T.Group(); g.add(cil(3, h, NYLON, x, y0 + h/2, z)); return g; };
+
+// ---- camadas ----
+const grupos = {};
+const nova = (nome, cor, desc, dy) => { const g = new T.Group(); g.userData = {cor, desc, dy}; grupos[nome] = g; scene.add(g); return g; };
+
+const gChassi = nova("Chassi de acrílico", "#d8b27a", "a peça da foto, com os rasgos dos motores", 0);
+gChassi.add(chassi);
+
+const gMotores = nova("Motores e rodas", "#e3b019", "2 motores com caixa de redução, rodas de 65 mm", -8);
+for (const sx of [-1, 1]) {
+  gMotores.add(cx(70, 22, 22, AMARELO, sx * 22, -16, 10));
+  gMotores.add(cil(9, 14, PRATA, sx * 58, -16, 10, "x"));
+  const roda = new T.Group();
+  roda.add(cil(32.5, 26, BORRACHA, sx * 72, -16, 10, "x"));
+  roda.add(cil(20, 27, AMARELO, sx * 72, -16, 10, "x"));
+  gMotores.add(roda);
+}
+const gGuia = nova("Roda guia", "#b9bec4", "esfera na frente, apoia o robô", -8);
+gGuia.add(cx(26, 10, 26, PRATA, 0, -8, -60));
+gGuia.add(new T.Mesh(new T.SphereGeometry(9, 20, 16), PRATA)).position.set(0, -18, -60);
+
+const gBateria = nova("Bateria 9 V", "#23262a", "embaixo, no fundo do chassi", -8);
+gBateria.add(cx(27, 18, 50, PRETO, 0, -14, 62));
+
+const gOpticos = nova("Sensores CNY70", "#1a1c1e", "olham para o chão, 3 a 5 mm da faixa", -14);
+for (const sx of [-1, 1]) gOpticos.add(cx(8, 7, 8, PRETO, sx * 13, -12, -74));
+
+const gFonte = nova("Placa fonte + PIC", "#2f6b4c", "4×6 cm, deitada no chassi, ao lado da bateria", 12);
+const pFonte = placa(40, 60, "fonte"); pFonte.position.set(0, 13, 66); gFonte.add(pFonte);
+gFonte.add(cx(10, 12, 7, PRATA, -12, 20, 80));                      // 7805 em pe
+gFonte.add(cx(7, 5, 24, PRETO, 4, 16, 62));                         // soquete do PIC em pe
+gFonte.add(cil(2, 7, VERMELHO, -16, 17, 50));                       // LED indicador
+for (const [x, z] of [[-18,40],[18,40],[-18,92],[18,92]]) gFonte.add(espacador(x, z, 3, 9));
+
+const gN1 = nova("Nível 1 · atuadores", "#2f6b4c", "36×36: as duas pontes H e o alto-falante", 34);
+const pAtu = placa(92, 92, "atuadores"); pAtu.position.set(0, 35, 16); gN1.add(pAtu);
+for (const sx of [-1, 1]) for (let i = 0; i < 4; i++)
+  gN1.add(cx(9, 12, 5, PRETO, sx * (14 + (i % 2) * 12), 42, -22 + Math.floor(i / 2) * 40));   // BD135 em cima
+gN1.add(cil(15, 11, PRETO, -16, 41, 46));                          // alto-falante, na parte de baixo da placa
+gN1.add(cx(23, 5, 12, PRETO, 18, 38, 46));                         // soquete do CD4011
+for (const [x, z] of [[-42,-26],[42,-26],[-42,58],[42,58]]) gN1.add(espacador(x, z, 8, 26));
+
+const gN2 = nova("Nível 2 · sensores", "#2f6b4c", "36×36: ópticos e microfone", 62);
+const pSen = placa(92, 92, "sensores"); pSen.position.set(0, 63, 16); gN2.add(pSen);
+for (const sx of [-1, 1]) gN2.add(cx(10, 8, 10, AZUL, sx * 34, 68, 40));   // trimpots dos ópticos
+gN2.add(cil(5, 6, PRATA, 6, 67, 50));                              // capsula do microfone
+gN2.add(cx(23, 5, 12, PRETO, -14, 66, 44));                        // soquete do 74HC14
+for (const [x, z] of [[-42,-26],[42,-26],[-42,58],[42,58]]) gN2.add(espacador(x, z, 36, 26));
+
+// ---- cérebro: a placa 4×6 do sensor de luz no 3º andar, sobre pininhos, LEDs de olhos ----
+const gN3 = nova("Cérebro · sensor de luz", "#2f6b4c", "4×6 cm no topo, sobre pininhos; os 2 LEDs são os olhos", 90);
+const YC = 90, ZC = -8;                                            // altura e posição da placa
+const pCer = placa(60, 40, "cerebro"); pCer.position.set(0, YC, ZC); gN3.add(pCer);
+const OLHO = mat(0xf2d21b, {emissive:0xf2c200, emissiveIntensity:.55, roughness:.25});
+for (const sx of [-1, 1]) {
+  // olho: LED deitado na borda da frente, apontando para a frente
+  gN3.add(cil(2.5, 6, OLHO, sx * 14, YC + 4, ZC - 23, "z"));
+  gN3.add(new T.Mesh(new T.SphereGeometry(2.5, 16, 12), OLHO)).position.set(sx * 14, YC + 4, ZC - 26);
+  gN3.add(cil(1.6, 5, PRETO, sx * 22, YC + 3.3, ZC - 14));         // fototransistor olhando para cima
+  gN3.add(cx(9.5, 10, 9.5, AZUL, sx * 22, YC + 5.8, ZC + 8));      // trimpot 3386 (calibração)
+  for (let i = 0; i < 2; i++)                                      // BC548
+    gN3.add(cil(2.3, 5, PRETO, sx * (6 + i * 7), YC + 3.3, ZC + (i ? 2 : -4)));
+}
+// pernas: espaçador de nylon sobre o nível 2 + barra de pinos (o "pescoço")
+for (const [x, z] of [[-26, ZC - 16], [26, ZC - 16], [-26, ZC + 16], [26, ZC + 16]]) {
+  gN3.add(espacador(x, z, 64, 17));
+  gN3.add(cx(2.5, 8.5, 2.5, PRETO, x, YC - 5, z));
+}
+gN3.add(cx(10.2, 8.5, 2.5, PRETO, 0, YC - 5, ZC + 18));            // conector de 4 pinos (+5V, GND, RA3, RA4)
+
+// ---- chicote: força pela esquerda, sinais pela direita ----
+const gCabos = nova("Chicote", "#d83a2c", "força à esquerda, sinais à direita", 0);
+const cabo = (pts, cor, r) => {
+  const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], p[2])));
+  return new T.Mesh(new T.TubeGeometry(c, 48, r, 8, false), mat(cor, {roughness:.5}));
+};
+const par = (pts, dx, c1, c2, r) => {
+  gCabos.add(cabo(pts.map(p => [p[0] - dx, p[1], p[2]]), c1, r));
+  gCabos.add(cabo(pts.map(p => [p[0] + dx, p[1], p[2]]), c2, r));
+};
+par([[-14, 16, 78], [-52, 22, 50], [-54, 28, 10], [-44, 35, -14]], 2.5, 0xd83a2c, 0x23262a, 1.5);  // V_MOTOR + GND
+par([[14, 16, 78], [50, 26, 50], [52, 46, 14], [44, 63, -10]], 2, 0x2e9a52, 0xdfe3e6, 1.0);        // sensores do nível 2
+par([[46, 64, 30], [40, 74, 22], [16, 82, 12], [2, 84, 10]], 2, 0xe3b019, 0x2d63b8, 0.9);          // cérebro: RA3/RA4 descendo ao nível 2
+par([[16, 16, 70], [44, 24, 58], [46, 32, 50], [42, 36, 44]], 2, 0x2d63b8, 0x23262a, 1.0);         // +5V e RB4 do alto-falante
+for (const sx of [-1, 1]) par([[sx * 40, 34, 24], [sx * 46, 10, 20], [sx * 34, -12, 12]], 2, 0xd83a2c, 0x23262a, 1.2);
+par([[10, 62, -28], [22, 40, -62], [18, 6, -76], [14, -10, -74]], 3, 0x2e9a52, 0xdfe3e6, 1.0);     // CNY70
+
+// ---- legenda ----
+const legenda = document.getElementById("legend");
+legenda.innerHTML = Object.entries(grupos).map(([nome, g]) =>
+  `<button class="item" data-g="${nome}" aria-pressed="true"><span class="dot" style="background:${g.userData.cor}"></span>
+   <span>${nome}<br><small>${g.userData.desc}</small></span></button>`).join("");
+legenda.addEventListener("click", e => {
+  const b = e.target.closest("[data-g]"); if (!b) return;
+  const g = grupos[b.dataset.g], on = b.getAttribute("aria-pressed") === "true";
+  b.setAttribute("aria-pressed", String(!on)); g.visible = !on;
+  if (b.dataset.g === "Chicote") chicoteLigado = !on;
+});
+
+// ---- explodir ----
+const exp = document.getElementById("exp");
+function aplicaExplosao(){
+  const k = +exp.value / 100;
+  for (const g of Object.values(grupos)) g.position.y = g.userData.dy * k * 1.15;
+  // os cabos ligam camadas diferentes: somem quando a montagem abre
+  if (grupos["Chicote"]) grupos["Chicote"].visible = k < 0.04 && chicoteLigado;
+}
+let chicoteLigado = true;
+exp.addEventListener("input", aplicaExplosao);
+
+// ---- órbita simples ----
+let alvo = new T.Vector3(0, 50, 0), dist = 430, yaw = -0.7, pitch = 0.5, girando = true;
+function posiciona(){
+  cam.position.set(alvo.x + dist * Math.cos(pitch) * Math.sin(yaw),
+                   alvo.y + dist * Math.sin(pitch),
+                   alvo.z + dist * Math.cos(pitch) * Math.cos(yaw));
+  cam.lookAt(alvo);
+}
+let arrastando = false, px = 0, py = 0;
+cv.addEventListener("pointerdown", e => { arrastando = true; px = e.clientX; py = e.clientY; cv.classList.add("dragging"); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => {
+  if (!arrastando) return;
+  yaw -= (e.clientX - px) * 0.008; pitch = Math.max(-0.25, Math.min(1.35, pitch + (e.clientY - py) * 0.006));
+  px = e.clientX; py = e.clientY; posiciona();
+});
+const solta = () => { arrastando = false; cv.classList.remove("dragging"); };
+cv.addEventListener("pointerup", solta); cv.addEventListener("pointercancel", solta);
+cv.addEventListener("wheel", e => { e.preventDefault(); dist = Math.max(180, Math.min(900, dist + e.deltaY * 0.5)); posiciona(); }, {passive:false});
+
+document.getElementById("spin").addEventListener("click", e => {
+  girando = !girando; e.currentTarget.setAttribute("aria-pressed", String(girando));
+  e.currentTarget.textContent = girando ? "Girando" : "Parado";
+});
+document.getElementById("reset").addEventListener("click", () => { yaw = -0.7; pitch = 0.5; dist = 430; posiciona(); });
+
+function resize(){
+  const r = cv.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(){
+  if (girando && !arrastando && !reduz) { yaw += 0.0022; posiciona(); }
+  renderer.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+resize(); aplicaExplosao(); posiciona(); loop();
+} catch (err) { aviso("Erro ao montar o 3D: " + err.message); }
+})();
+</script>
