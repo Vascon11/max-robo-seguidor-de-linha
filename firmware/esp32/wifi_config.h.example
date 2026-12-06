@@ -1,0 +1,5 @@
+// Copie para wifi_config.h (ignorado pelo git) e preencha.
+#define WIFI_SSID  "sua-rede"
+#define WIFI_SENHA "sua-senha"
+#define AP_SENHA   "senha-da-rede-propria"
+#define OTA_SENHA  "senha-ota"

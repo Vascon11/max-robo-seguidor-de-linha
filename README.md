@@ -14,13 +14,24 @@ O percurso completo da apresentação rodou o programa base do professor, adapta
 - [Primeiros passos do Max](videos/primeiros-passos-do-max.mp4)
 - [Tour pelo avesso da placa](videos/tour-pelo-avesso-da-placa.mp4)
 
+## Comece por aqui
+- 📄 **[RELATORIO.md](RELATORIO.md)**: relatório do projeto (hardware, firmware, testes, resultado).
+- 📋 **[Relatório dos perrengues](RELATORIO_DOS_PERRENGUES.md)**: o que deu errado e como resolvemos.
+- 🗂️ **[docs/DOCUMENTACAO.md](docs/DOCUMENTACAO.md)**: o que foi feito, dia a dia, e o estado de cada arquivo.
+- 🧱 **[docs/LEIA-ME-montagem.md](docs/LEIA-ME-montagem.md)**: pinagem, trajeto e lista de materiais.
+- 📓 **[notas/](notas/00%20Índice.md)**: notas de projeto em formato Obsidian (as imagens de componentes, que eram de
+  terceiros, não foram incluídas; as notas são um retrato do andamento e algumas mostram pendências já resolvidas).
+
 ## Pastas
 | Pasta | Conteúdo |
 |---|---|
-| `firmware/` | Códigos em Assembly (`.asm`) e binários (`.hex`) |
-| `hardware/` | Modelo 3D (`robo-3d.html`) e pista A4 para testes |
+| `firmware/` | Códigos em Assembly (`.asm`) e binários (`.hex`); `esp32/` com os testes na outra placa |
+| `hardware/` | Editor de placas, modelo 3D e pista A4 para testes |
 | `simulacao/` | Simulações em Python da fonte, cabos, motores e sensores |
+| `notas/`, `docs/` | Documentação do projeto |
 | `fotos/`, `videos/` | O Max do nascimento à pista |
+| `canal/` | Thumbnail, foto de perfil e banner do canal |
+| `video/` | Scripts de produção do vídeo (animações, trilha, exportação) |
 
 ## Firmware
 | Arquivo | Situação |

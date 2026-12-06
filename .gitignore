@@ -1,0 +1,7 @@
+# senhas de Wi-Fi do ESP32
+wifi_config.h
+# saídas de compilação
+build/
+__pycache__/
+*.pyc
+.venv/
